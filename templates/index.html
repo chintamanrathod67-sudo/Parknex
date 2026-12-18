@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PARKNEX | Smart Parking Discovery</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f7fb;
+            color: #17243a;
+        }
+
+        header {
+            background: #102b50;
+            color: white;
+            padding: 18px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .logo span {
+            color: #38bdf8;
+        }
+
+        .tagline {
+            font-size: 13px;
+            color: #dbeafe;
+        }
+
+        .hero {
+            background: linear-gradient(120deg, #102b50, #1766a5);
+            color: white;
+            padding: 45px 7% 55px;
+        }
+
+        .hero h1 {
+            font-size: clamp(28px, 5vw, 43px);
+            margin-bottom: 12px;
+        }
+
+        .hero p {
+            color: #dbeafe;
+            line-height: 1.6;
+            max-width: 650px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1250px;
+            margin: -25px auto 40px;
+            position: relative;
+        }
+
+        .search-box {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px #00000012;
+            display: grid;
+            grid-template-columns: 1fr 1fr auto auto;
+            gap: 12px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #d5dfeb;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            border-color: #1684cf;
+        }
+
+        button {
+            padding: 14px 18px;
+            border: none;
+            border-radius: 8px;
+            background: #087ac1;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #075f98;
+        }
+
+        .location-btn {
+            background: #102b50;
+        }
+
+        .location-btn:hover {
+            background: #1b416e;
+        }
+
+        #status {
+            padding: 16px 4px;
+            font-size: 14px;
+            color: #43536a;
+            line-height: 1.5;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .map-card, .results-card {
+            background: white;
+            border-radius: 13px;
+            padding: 15px;
+            box-shadow: 0 4px 18px #0000000c;
+        }
+
+        .section-title {
+            font-size: 19px;
+            margin-bottom: 14px;
+        }
+
+        #map {
+            height: 510px;
+            width: 100%;
+            border-radius: 10px;
+            z-index: 1;
+        }
+
+        #list {
+            max-height: 480px;
+            overflow-y: auto;
+        }
+
+        .parking-item {
+            padding: 15px 5px;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+        .parking-item h3 {
+            font-size: 15px;
+            margin-bottom: 7px;
+            color: #102b50;
+        }
+
+        .parking-item p {
+            font-size: 13px;
+            color: #65748a;
+            margin: 5px 0;
+            line-height: 1.4;
+        }
+
+        .direction-link {
+            display: inline-block;
+            margin-top: 9px;
+            background: #e8f4ff;
+            color: #087ac1;
+            padding: 9px 12px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .direction-link:hover {
+            background: #d4eaff;
+        }
+
+        .empty {
+            padding: 20px 5px;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .fallback-btn {
+            display: inline-block;
+            margin-top: 12px;
+            background: #102b50;
+            color: white;
+            text-decoration: none;
+            padding: 11px 14px;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+        .note {
+            background: #fff8e7;
+            color: #78520b;
+            padding: 13px;
+            margin-top: 18px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        footer {
+            background: #102b50;
+            color: #dbeafe;
+            text-align: center;
+            padding: 22px;
+            font-size: 13px;
+        }
+
+        @media(max-width: 850px) {
+            .search-box {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            #map {
+                height: 390px;
+            }
+
+            #list {
+                max-height: none;
+            }
+        }
+
+        @media(max-width: 520px) {
+            header {
+                padding: 16px 5%;
+            }
+
+            .tagline {
+                display: none;
+            }
+
+            .hero {
+                padding: 35px 6% 48px;
+            }
+
+            .container {
+                width: 92%;
+            }
+
+            .search-box {
+                grid-template-columns: 1fr;
+                padding: 16px;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            #map {
+                height: 340px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">PARK<span>NEX</span></div>
+    <div class="tagline">Smart Parking Discovery</div>
+</header>
+
+<section class="hero">
+    <h1>Find Parking. Save Time.</h1>
+    <p>
+        Discover mapped parking locations around Nagpur.
+        Search your area, explore nearby parking on the map
+        and get directions to your selected location.
+    </p>
+</section>
+
+<main class="container">
+
+    <section class="search-box">
+
+        <select id="areaSelect">
+            <option value="">Select Nagpur Area</option>
+            {% for area in areas %}
+            <option value="{{ area }}">{{ area }}</option>
+            {% endfor %}
+        </select>
+
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search area or landmark in Nagpur..."
+        >
+
+        <button onclick="searchLocation()">
+            Find Parking
+        </button>
+
+        <button class="location-btn" onclick="useGPS()">
+            Use My Location
+        </button>
+
+    </section>
+
+    <div id="status" role="status" aria-live="polite">
+        Select an area or search a Nagpur landmark to discover mapped parking.
+    </div>
+
+    <section class="content">
+
+        <div class="map-card">
+            <h2 class="section-title">Parking Map</h2>
+            <div id="map"></div>
+
+            <div class="note">
+                Note: Map locations represent parking places mapped in
+                OpenStreetMap. Live vacancy, parking fees and legal
+                availability are not verified by PARKNEX.
+            </div>
+        </div>
+
+        <div class="results-card">
+            <h2 class="section-title">Nearby Parking</h2>
+            <div id="list">
+                <div class="empty">
+                    Your nearby mapped parking locations will appear here.
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    © 2026 PARKNEX | Smart Parking Discovery for Nagpur
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const NAGPUR = {
+        lat: 21.1458,
+        lon: 79.0882
+    };
+
+    const LAT_MIN = 21.00;
+    const LAT_MAX = 21.25;
+    const LON_MIN = 78.85;
+    const LON_MAX = 79.25;
+
+    const map = L.map("map").setView(
+        [NAGPUR.lat, NAGPUR.lon], 13
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19
+        }
+    ).addTo(map);
+
+    let parkingMarkers = L.layerGroup().addTo(map);
+    let searchMarker = null;
+    let currentLocation = null;
+
+    function isNagpur(lat, lon) {
+        return lat >= LAT_MIN &&
+               lat <= LAT_MAX &&
+               lon >= LON_MIN &&
+               lon <= LON_MAX;
+    }
+
+    function setStatus(message) {
+        document.getElementById("status").textContent = message;
+    }
+
+    function showFallback(lat, lon) {
+        const url =
+            "https://www.google.com/maps/search/?api=1&query=" +
+            encodeURIComponent("parking near " + lat + "," + lon);
+
+        document.getElementById("list").innerHTML = `
+            <div class="empty">
+                No mapped parking locations were returned for this search.
+                You can check Google Maps for additional parking listings.
+                <br>
+                <a class="fallback-btn"
+                   href="${url}"
+                   target="_blank"
+                   rel="noopener">
+                   Find Parking on Google Maps
+                </a>
+            </div>
+        `;
+    }
+
+    function clearParking() {
+        parkingMarkers.clearLayers();
+        document.getElementById("list").innerHTML = "";
+    }
+
+    async function findParking(lat, lon) {
+        if (!isNagpur(lat, lon)) {
+            setStatus("PARKNEX currently supports Nagpur only. Please select a Nagpur area.");
+            return;
+        }
+
+        currentLocation = { lat, lon };
+
+        map.setView([lat, lon], 15);
+
+        clearParking();
+
+        if (searchMarker) {
+            map.removeLayer(searchMarker);
+        }
+
+        searchMarker = L.marker([lat, lon])
+            .addTo(map)
+            .bindPopup("Your searched location")
+            .openPopup();
+
+        setStatus("Searching nearby mapped parking locations...");
+
+        try {
+            const response = await fetch(
+                `/api/parking?lat=${lat}&lon=${lon}&radius=2500`
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Parking search failed.");
+            }
+
+            if (!data.parking || data.parking.length === 0) {
+                setStatus(
+                    data.message ||
+                    "No mapped parking locations found near this search."
+                );
+
+                showFallback(lat, lon);
+                return;
+            }
+
+            const bounds = [[lat, lon]];
+
+            data.parking.forEach((spot, index) => {
+
+                const marker = L.marker([
+                    spot.lat,
+                    spot.lon
+                ]).addTo(parkingMarkers);
+
+                marker.bindPopup(`
+                    <b>${escapeHTML(spot.name)}</b><br>
+                    Distance: ${spot.distance} km<br>
+                    Access: ${escapeHTML(spot.access)}<br>
+                    Fee: ${escapeHTML(spot.fee)}
+                `);
+
+                bounds.push([spot.lat, spot.lon]);
+
+                const directions =
+                    "https://www.google.com/maps/dir/?api=1&destination=" +
+                    spot.lat + "," + spot.lon;
+
+                const item = document.createElement("div");
+                item.className = "parking-item";
+
+                item.innerHTML = `
+                    <h3>${index + 1}. ${escapeHTML(spot.name)}</h3>
+
+                    <p>
+                        Distance: ${spot.distance} km
+                    </p>
+
+                    <p>
+                        Access: ${escapeHTML(spot.access)}
+                    </p>
+
+                    <p>
+                        Fee: ${escapeHTML(spot.fee)}
+                    </p>
+
+                    <a class="direction-link"
+                       href="${directions}"
+                       target="_blank"
+                       rel="noopener">
+                       Get Directions →
+                    </a>
+                `;
+
+                document.getElementById("list").appendChild(item);
+            });
+
+            map.fitBounds(bounds, { padding: [35, 35] });
+
+            setStatus(
+                `${data.count} mapped parking locations found. ` +
+                (data.cached ? "Showing cached results. " : "Freshly retrieved results. ") +
+                "Live availability is not verified."
+            );
+
+        } catch (error) {
+            console.error(error);
+
+            setStatus(
+                "Parking data service is temporarily unavailable. Please try again."
+            );
+
+            showFallback(lat, lon);
+        }
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    async function searchLocation() {
+        const input = document.getElementById("searchInput");
+        const area = document.getElementById("areaSelect");
+
+        const query = area.value || input.value.trim();
+
+        if (!query) {
+            setStatus("Please select an area or enter a Nagpur landmark.");
+            return;
+        }
+
+        setStatus("Finding your location...");
+
+        try {
+            const response = await fetch(
+                `/api/geocode?q=${encodeURIComponent(query)}`
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Location not found.");
+            }
+
+            findParking(
+                Number(data.lat),
+                Number(data.lon)
+            );
+
+        } catch (error) {
+            setStatus(
+                error.message || "Location not found. Try a nearby landmark."
+            );
+        }
+    }
+
+    function useGPS() {
+        if (!navigator.geolocation) {
+            setStatus("Location service is not supported by this browser.");
+            return;
+        }
+
+        setStatus("Getting your current location...");
+
+        navigator.geolocation.getCurrentPosition(
+            position => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+
+                if (!isNagpur(lat, lon)) {
+                    setStatus(
+                        "Your current location is outside PARKNEX's Nagpur service area. Please select a Nagpur area manually."
+                    );
+                    return;
+                }
+
+                findParking(lat, lon);
+            },
+
+            error => {
+                setStatus(
+                    "Unable to access your location. Please allow location permission or search manually."
+                );
+            },
+
+            {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 30000
+            }
+        );
+    }
+
+    document.getElementById("areaSelect")
+        .addEventListener("change", searchLocation);
+
+    document.getElementById("searchInput")
+        .addEventListener("keydown", event => {
+            if (event.key === "Enter") {
+                searchLocation();
+            }
+        });
+
+</script>
+
+</body>
+</html>
